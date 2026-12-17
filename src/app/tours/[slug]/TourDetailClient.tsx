@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from "react";
 import { useSetStickyBarOffset } from "@/contexts/StickyBarContext";
 import Link from "next/link";
-import { Tour } from "@/data/tours";
+import { Tour, isTourBookable } from "@/data/tours";
 import { Button, InfoCard, Tabs, TabsList, TabsTrigger, TabsContent, Card, ImageGallery, RoomSelector, RoomSelectorTrigger, buildRoomOptions, type RoomOption } from "@/components/ui";
 import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
 
@@ -73,6 +73,8 @@ export default function TourDetailClient({ tour }: TourDetailClientProps) {
     setStickyBarOffset(80);
     return () => setStickyBarOffset(0);
   }, [setStickyBarOffset]);
+
+  const isBookable = isTourBookable(tour);
 
   const handleBookNow = () => {
     const params = selectedRoom
@@ -715,7 +717,11 @@ export default function TourDetailClient({ tour }: TourDetailClientProps) {
 
                 {/* CTA Buttons */}
                 <div className="space-y-2 border-t border-charcoal/5 pt-4">
-                  {isOnRequest ? (
+                  {!isBookable ? (
+                    <Button disabled className="w-full" size="md">
+                      Booking closed
+                    </Button>
+                  ) : isOnRequest ? (
                     <WhatsAppLink
                       trackingCategory="tour_detail_sidebar"
                       className="flex w-full items-center justify-center rounded-full bg-charcoal px-6 py-3 text-sm font-medium text-ivory shadow-soft transition hover:bg-charcoal/90"
@@ -737,7 +743,7 @@ export default function TourDetailClient({ tour }: TourDetailClientProps) {
                   >
                     WhatsApp our team
                   </WhatsAppLink>
-                  {!isOnRequest && (
+                  {isBookable && !isOnRequest && (
                     <p className="pt-1 text-center text-[11px] text-charcoal/55">
                       Secure your spot with a 30% deposit
                     </p>
@@ -799,7 +805,11 @@ export default function TourDetailClient({ tour }: TourDetailClientProps) {
           )}
 
           <div className="ml-auto shrink-0">
-            {isOnRequest ? (
+            {!isBookable ? (
+              <Button disabled size="md">
+                Booking closed
+              </Button>
+            ) : isOnRequest ? (
               <WhatsAppLink
                 trackingCategory="tour_detail_mobile_cta"
                 className="inline-flex min-h-[44px] items-center rounded-full bg-charcoal px-5 text-sm font-medium text-ivory shadow-soft transition hover:bg-charcoal/90"

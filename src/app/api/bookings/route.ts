@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/server';
 import { generateBookingRef } from '@/lib/utils/booking-ref';
 import { generateOTP, getOTPExpiry } from '@/lib/utils/otp';
 import { sendOTPEmail } from '@/lib/email/resend';
-import { getTourBySlug } from '@/data/tours';
+import { getTourBySlug, isTourBookable } from '@/data/tours';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
 import {
   validateBookerFields,
@@ -87,6 +87,12 @@ if (!allowed) {
       return NextResponse.json(
         { error: 'Tour not found' },
         { status: 404 }
+      );
+    }
+    if (!isTourBookable(tour)) {
+      return NextResponse.json(
+        { error: 'This tour is no longer open for booking.' },
+        { status: 410 }
       );
     }
 

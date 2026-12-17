@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
-import { getTourBySlug } from "@/data/tours";
+import { getTourBySlug, isTourBookable } from "@/data/tours";
 import { validateTravelerFields, validateBookerFields } from "@/lib/utils/validation";
 import { focusFirstInvalidField } from "@/lib/focusFirstInvalidField";
 import { COMPANY_ADDRESS_USA } from "@/lib/company-address";
@@ -239,6 +239,15 @@ export default function TourBookingPage({ params }: Props) {
   };
 
   const fullTourData = getTourBySlug(params.slug);
+
+  // Archived tours are closed for new bookings — send visitors back to the tour page.
+  const isBookingClosed = !!fullTourData && !isTourBookable(fullTourData);
+  useEffect(() => {
+    if (isBookingClosed) {
+      router.replace(`/tours/${params.slug}`);
+    }
+  }, [isBookingClosed, router, params.slug]);
+
   const formRef = useRef<HTMLDivElement>(null);
   const stepProgressRef = useRef<HTMLDivElement>(null);
 

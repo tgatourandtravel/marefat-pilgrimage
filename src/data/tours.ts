@@ -81,7 +81,8 @@ export type Tour = {
   popularityScore?: number; // 0-100, used for sorting
   earlyBirdDiscount?: EarlyBirdDiscount;
   isFeatured?: boolean; // Show on homepage
-  isArchived?: boolean; // If true, hidden from all listings. Keep data for reuse.
+  isArchived?: boolean; // If true, hidden from all listings and closed for new bookings. Keep data for reuse.
+  allowBookingWhenArchived?: boolean; // Internal/test tours only: keep booking open via direct URL while archived.
   specialNotes?: SpecialNotes; // Special notes, deadlines, limited seats
 
   // Detail Page Content (Required for detail page)
@@ -505,6 +506,7 @@ export const TOURS: Tour[] = [
 
     popularityScore: 95,
     isFeatured: true,
+    isArchived: true, // Archived after the trip — keep data, update dates/price & set to false to relaunch
 
     earlyBirdDiscount: {
       discountedPrice: 1099,
@@ -717,6 +719,7 @@ export const TOURS: Tour[] = [
     isFeatured: false,
     // Hidden from public listings, available only via direct URL/slug for controlled tests.
     isArchived: true,
+    allowBookingWhenArchived: true,
 
     description:
       "Internal test-only tour for payment workflow validation. Do not use for public bookings.",
@@ -826,6 +829,15 @@ export function getFeaturedTours(): Tour[] {
  */
 export function getArchivedTours(): Tour[] {
   return TOURS.filter(tour => tour.isArchived).map(withComputedDuration);
+}
+
+/**
+ * Whether new bookings are accepted for a tour.
+ * Archived tours stay reachable by direct URL (old links, success pages, PDFs)
+ * but are closed for new bookings unless explicitly allowed (internal test tour).
+ */
+export function isTourBookable(tour: Pick<Tour, "isArchived" | "allowBookingWhenArchived">): boolean {
+  return !tour.isArchived || tour.allowBookingWhenArchived === true;
 }
 
 /**

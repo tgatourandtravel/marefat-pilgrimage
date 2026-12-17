@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { stripe, isStripeConfigured } from '@/lib/stripe/client';
 import { generateBookingRef } from '@/lib/utils/booking-ref';
-import { getTourBySlug } from '@/data/tours';
+import { getTourBySlug, isTourBookable } from '@/data/tours';
 import { validateBookerFields, validateTravelerFields } from '@/lib/utils/validation';
 import { parseFlightBookingPreferences } from '@/lib/booking/flight-request';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
@@ -76,6 +76,9 @@ export async function POST(request: NextRequest) {
     const tour = getTourBySlug(body.tourSlug);
     if (!tour) {
       return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
+    }
+    if (!isTourBookable(tour)) {
+      return NextResponse.json({ error: 'This tour is no longer open for booking.' }, { status: 410 });
     }
 
     const bookerErrors = validateBookerFields(body.booker);
