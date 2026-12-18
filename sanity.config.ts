@@ -4,12 +4,20 @@ import { visionTool } from '@sanity/vision'
 import { schemaTypes } from './sanity/schemas'
 import { duplicateTourAsTemplate } from './sanity/actions/duplicateTourAsTemplate'
 
+// `sanity build/deploy` only inlines SANITY_STUDIO_* variables into the Studio bundle,
+// so NEXT_PUBLIC_* is not available there. The project id and dataset are public
+// identifiers (not secrets), hence the safe literal defaults.
+const projectId =
+  process.env.SANITY_STUDIO_PROJECT_ID || process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 's8a5mtx0'
+const dataset =
+  process.env.SANITY_STUDIO_DATASET || process.env.NEXT_PUBLIC_SANITY_DATASET || 'production'
+
 export default defineConfig({
   name: 'default',
   title: 'Marefat Pilgrimage CMS',
 
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || '',
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'production',
+  projectId,
+  dataset,
 
   plugins: [
     structureTool({

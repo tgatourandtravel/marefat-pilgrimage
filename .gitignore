@@ -43,3 +43,7 @@ next-env.d.ts
 # OS
 .DS_Store
 Thumbs.db
+
+# Sanity Studio build output
+/dist
+/.sanity
