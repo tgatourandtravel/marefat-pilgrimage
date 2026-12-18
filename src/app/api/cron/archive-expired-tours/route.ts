@@ -40,6 +40,15 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('[cron:archive-expired-tours] failed', error);
-    return NextResponse.json({ ok: false, error: 'Auto-archive failed' }, { status: 500 });
+    // Safe to expose: this route is only reachable with CRON_SECRET.
+    const statusCode =
+      typeof error === 'object' && error !== null && 'statusCode' in error
+        ? Number((error as { statusCode?: unknown }).statusCode) || undefined
+        : undefined;
+    const message = error instanceof Error ? error.message.slice(0, 200) : 'Unknown error';
+    return NextResponse.json(
+      { ok: false, error: 'Auto-archive failed', sanityStatus: statusCode, detail: message },
+      { status: 500 },
+    );
   }
 }
