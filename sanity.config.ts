@@ -2,6 +2,7 @@ import { defineConfig } from 'sanity'
 import { structureTool } from 'sanity/structure'
 import { visionTool } from '@sanity/vision'
 import { schemaTypes } from './sanity/schemas'
+import { duplicateTourAsTemplate } from './sanity/actions/duplicateTourAsTemplate'
 
 export default defineConfig({
   name: 'default',
@@ -18,7 +19,29 @@ export default defineConfig({
           .items([
             S.listItem()
               .title('Tours')
-              .child(S.documentTypeList('tour').title('Tours')),
+              .child(
+                S.list()
+                  .title('Tours')
+                  .items([
+                    S.listItem()
+                      .title('Active tours')
+                      .child(
+                        S.documentList()
+                          .title('Active tours')
+                          .filter('_type == "tour" && coalesce(isArchived, false) == false')
+                          .defaultOrdering([{ field: 'startDate', direction: 'asc' }])
+                      ),
+                    S.listItem()
+                      .title('Archived tours')
+                      .child(
+                        S.documentList()
+                          .title('Archived tours')
+                          .filter('_type == "tour" && isArchived == true')
+                          .defaultOrdering([{ field: 'startDate', direction: 'desc' }])
+                      ),
+                    S.listItem().title('All tours').child(S.documentTypeList('tour').title('All tours')),
+                  ])
+              ),
             S.listItem()
               .title('Blog')
               .child(
@@ -43,5 +66,10 @@ export default defineConfig({
 
   schema: {
     types: schemaTypes,
+  },
+
+  document: {
+    actions: (prev, context) =>
+      context.schemaType === 'tour' ? [...prev, duplicateTourAsTemplate] : prev,
   },
 })

@@ -4,6 +4,9 @@ export default defineType({
   name: 'tour',
   title: 'Tour',
   type: 'document',
+  groups: [
+    { name: 'lifecycle', title: 'Archive & Status' },
+  ],
   fields: [
     // Basic Information
     defineField({
@@ -91,9 +94,9 @@ export default defineType({
       type: 'date',
       validation: (Rule) =>
         Rule.required().custom((endDate, context) => {
-          const startDate = (context.document as any)?.startDate
-          if (startDate && endDate && new Date(endDate) <= new Date(startDate)) {
-            return 'End date must be after start date'
+          const startDate = (context.document as { startDate?: string } | undefined)?.startDate
+          if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+            return 'End date cannot be before start date'
           }
           return true
         }),
@@ -112,6 +115,19 @@ export default defineType({
       type: 'number',
       description: 'Base price in USD. Use 0 for "On request"',
       validation: (Rule) => Rule.required().min(0),
+    }),
+
+    defineField({
+      name: 'roomPricing',
+      title: 'Room Pricing (Optional)',
+      type: 'object',
+      description: 'Per-person price by room occupancy. "Quad" should equal Price From.',
+      fields: [
+        { name: 'quad', title: 'Quad (4 per room)', type: 'number', validation: (Rule) => Rule.required().min(0) },
+        { name: 'triple', title: 'Triple (3 per room)', type: 'number', validation: (Rule) => Rule.min(0) },
+        { name: 'double', title: 'Double (2 per room)', type: 'number', validation: (Rule) => Rule.min(0) },
+        { name: 'single', title: 'Single (1 per room)', type: 'number', validation: (Rule) => Rule.min(0) },
+      ],
     }),
 
     // Features
@@ -137,6 +153,7 @@ export default defineType({
       options: {
         list: [
           { title: 'Breakfast only', value: 'Breakfast only' },
+          { title: 'Dinner', value: 'Dinner' },
           { title: 'Breakfast & Dinner', value: 'Breakfast & Dinner' },
           { title: 'Full Board', value: 'Full Board' },
         ],
@@ -175,6 +192,58 @@ export default defineType({
       title: 'Featured on Homepage',
       type: 'boolean',
       description: 'Show this tour on the homepage',
+    }),
+    defineField({
+      name: 'flightCityOptions',
+      title: 'Flight City Fields (Optional)',
+      type: 'object',
+      description: 'Untick a field to hide it in the booking form for this tour. Both are shown by default.',
+      fields: [
+        { name: 'departureCity', title: 'Ask for departure city', type: 'boolean', initialValue: true },
+        { name: 'returnCity', title: 'Ask for return city', type: 'boolean', initialValue: true },
+      ],
+    }),
+
+    // Lifecycle — a tour is archived, never deleted, so it can be reused as a template.
+    defineField({
+      name: 'isArchived',
+      title: 'Archived',
+      type: 'boolean',
+      group: 'lifecycle',
+      description:
+        'Hides the tour from listings and closes new bookings. Tours are archived automatically the day after their Start Date. To reuse a tour, set new dates/price (auto-archived tours become active again by themselves) or use "Duplicate as template".',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'archiveReason',
+      title: 'Archive reason',
+      type: 'string',
+      group: 'lifecycle',
+      description:
+        'Set automatically. "Manual" tours are never restored automatically. Leave as "Manual" when you archive a tour yourself.',
+      options: {
+        list: [
+          { title: 'Auto (date passed)', value: 'auto_expired' },
+          { title: 'Manual', value: 'manual' },
+        ],
+        layout: 'radio',
+      },
+      hidden: ({ document }) => document?.isArchived !== true,
+    }),
+    defineField({
+      name: 'archivedAt',
+      title: 'Archived at',
+      type: 'datetime',
+      group: 'lifecycle',
+      readOnly: true,
+      hidden: ({ document }) => document?.isArchived !== true,
+    }),
+    defineField({
+      name: 'allowBookingWhenArchived',
+      title: 'Allow booking while archived (internal/test tours only)',
+      type: 'boolean',
+      group: 'lifecycle',
+      initialValue: false,
     }),
     defineField({
       name: 'earlyBirdDiscount',
@@ -325,7 +394,53 @@ export default defineType({
       validation: (Rule) => Rule.required().min(1),
     }),
 
+    // Exclusive display (title-only card + custom detail layout, e.g. Hajj)
+    defineField({
+      name: 'exclusiveDisplay',
+      title: 'Exclusive Display Mode',
+      type: 'boolean',
+      description: 'Title-only card on listings and a custom detail layout.',
+    }),
+    defineField({
+      name: 'exclusiveServices',
+      title: 'Exclusive Services (for Exclusive Display)',
+      type: 'object',
+      hidden: ({ document }) => document?.exclusiveDisplay !== true,
+      fields: [
+        { name: 'heading', title: 'Heading', type: 'string', validation: (Rule) => Rule.required() },
+        { name: 'intro', title: 'Intro', type: 'text' },
+        { name: 'freeNote', title: 'Free-of-charge note', type: 'text' },
+        {
+          name: 'sections',
+          title: 'Sections',
+          type: 'array',
+          of: [
+            {
+              type: 'object',
+              fields: [
+                { name: 'title', title: 'Title', type: 'string', validation: (Rule) => Rule.required() },
+                { name: 'items', title: 'Items', type: 'array', of: [{ type: 'string' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+
     // Images
+    defineField({
+      name: 'imagePaths',
+      title: 'Image paths (site files)',
+      type: 'array',
+      of: [{ type: 'string' }],
+      description: 'Paths of files in /public, e.g. /images/tours/hajj-2026/hajj-thumbnail-3.png. Shown before uploaded images.',
+    }),
+    defineField({
+      name: 'cardImagePath',
+      title: 'Listing card image path (Optional)',
+      type: 'string',
+      description: 'Optional banner used on tour cards instead of the first image.',
+    }),
     defineField({
       name: 'images',
       title: 'Tour Images',
@@ -358,12 +473,15 @@ export default defineType({
       media: 'images.0',
       price: 'priceFrom',
       type: 'type',
+      startDate: 'startDate',
+      isArchived: 'isArchived',
     },
     prepare(selection) {
-      const { title, subtitle, media, price, type } = selection
+      const { title, subtitle, media, price, type, startDate, isArchived } = selection
+      const status = isArchived ? 'ARCHIVED • ' : ''
       return {
         title: title,
-        subtitle: `${type} • ${subtitle} • $${price}`,
+        subtitle: `${status}${type} • ${subtitle} • ${startDate ?? 'no date'} • $${price ?? '—'}`,
         media: media,
       }
     },

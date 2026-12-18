@@ -3,7 +3,8 @@
 import { Suspense, useState, useEffect } from "react";
 import { useSetStickyBarOffset } from "@/contexts/StickyBarContext";
 import Link from "next/link";
-import { Tour, isTourBookable } from "@/data/tours";
+import { Tour } from "@/data/tours";
+import { isTourBookable } from "@/lib/tours/expiry";
 import { Button, InfoCard, Tabs, TabsList, TabsTrigger, TabsContent, Card, ImageGallery, RoomSelector, RoomSelectorTrigger, buildRoomOptions, type RoomOption } from "@/components/ui";
 import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
 

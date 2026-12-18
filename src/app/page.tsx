@@ -1,10 +1,10 @@
-import { getFeaturedTours } from "@/data/tours";
+import { getFeaturedListedTours } from "@/lib/tours/repository";
 import { TourCard } from "@/components/ui";
 import { NewsletterQuietForm } from "@/components/home/NewsletterQuietForm";
 import { WhatsAppLink } from "@/components/ui/WhatsAppLink";
 
-// Get featured tours from central data file
-const featuredTours = getFeaturedTours();
+// Re-evaluate at most every 5 minutes; expired tours are also filtered at query time.
+export const revalidate = 300;
 
 const testimonials = [
   {
@@ -45,7 +45,10 @@ const faqsPreview = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Featured tours: active only (expired and archived tours are excluded)
+  const featuredTours = await getFeaturedListedTours();
+
   return (
     <main className="min-h-screen">
       {/* Hero */}

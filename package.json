@@ -10,7 +10,9 @@
     "studio": "sanity dev",
     "studio:build": "sanity build",
     "studio:deploy": "sanity deploy",
-    "migrate": "tsx sanity/migrations/migrate-all.ts"
+    "migrate": "tsx sanity/migrations/migrate-all.ts",
+    "seed:tours": "tsx sanity/migrations/seed-tours.ts",
+    "test:tours": "tsx --test src/lib/tours/*.test.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

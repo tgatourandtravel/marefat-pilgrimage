@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/server';
 import { generateBookingRef } from '@/lib/utils/booking-ref';
 import { generateOTP, getOTPExpiry } from '@/lib/utils/otp';
 import { sendOTPEmail } from '@/lib/email/resend';
-import { getTourBySlug, isTourBookable } from '@/data/tours';
+import { getTourForBooking } from '@/lib/tours/repository';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
 import {
   validateBookerFields,
@@ -82,14 +82,15 @@ if (!allowed) {
       );
     }
 
-    const tour = getTourBySlug(body.tourSlug);
+    // Authoritative, uncached lookup: archived/expired tours reject new bookings server-side.
+    const { tour, bookable } = await getTourForBooking(body.tourSlug);
     if (!tour) {
       return NextResponse.json(
         { error: 'Tour not found' },
         { status: 404 }
       );
     }
-    if (!isTourBookable(tour)) {
+    if (!bookable) {
       return NextResponse.json(
         { error: 'This tour is no longer open for booking.' },
         { status: 410 }

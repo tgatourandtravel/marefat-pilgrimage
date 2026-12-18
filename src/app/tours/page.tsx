@@ -1,25 +1,12 @@
 /* All Tours listing with advanced filters */
-import { getAllTours as getSanityTours } from "@/lib/sanity/queries";
-import { Tour } from "@/lib/sanity/types";
+import { getListedTours } from "@/lib/tours/repository";
 import ToursClient from "./ToursClient";
 
+// Re-evaluate at most every 5 minutes; expired tours are also filtered at query time.
+export const revalidate = 300;
+
 export default async function ToursPage() {
-  // Fetch tours from Sanity (fallback to static data if Sanity not configured)
-  let tours: any[] = [];
-  
-  try {
-    tours = await getSanityTours();
-  } catch (error) {
-    console.error("Failed to fetch tours from Sanity:", error);
-    // Fallback to static data
-    const { getAllTours } = await import("@/data/tours");
-    tours = getAllTours();
-  }
-
-  if (tours.length === 0) {
-    const { getAllTours } = await import("@/data/tours");
-    tours = getAllTours();
-  }
-
+  // Active tours only (expired and archived tours are excluded in the repository)
+  const tours = await getListedTours();
   return <ToursClient tours={tours} />;
 }

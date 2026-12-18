@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { stripe, isStripeConfigured } from '@/lib/stripe/client';
 import { generateBookingRef } from '@/lib/utils/booking-ref';
-import { getTourBySlug, isTourBookable } from '@/data/tours';
+import { getTourForBooking } from '@/lib/tours/repository';
 import { validateBookerFields, validateTravelerFields } from '@/lib/utils/validation';
 import { parseFlightBookingPreferences } from '@/lib/booking/flight-request';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
@@ -73,11 +73,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Maximum 10 travelers are allowed.' }, { status: 400 });
     }
 
-    const tour = getTourBySlug(body.tourSlug);
+    // Authoritative, uncached lookup: archived/expired tours reject new bookings server-side.
+    const { tour, bookable } = await getTourForBooking(body.tourSlug);
     if (!tour) {
       return NextResponse.json({ error: 'Tour not found' }, { status: 404 });
     }
-    if (!isTourBookable(tour)) {
+    if (!bookable) {
       return NextResponse.json({ error: 'This tour is no longer open for booking.' }, { status: 410 });
     }
 

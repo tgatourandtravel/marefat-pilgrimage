@@ -1,27 +1,9 @@
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "./blog/data";
 import { getSiteUrl } from "@/lib/site";
-import { isSanityConfigured } from "@/lib/sanity/client";
-import { getAllTours } from "@/lib/sanity/queries";
-import { getAllTours as getStaticTours } from "@/data/tours";
+import { getListedTours } from "@/lib/tours/repository";
 
 export const revalidate = 3600;
-
-async function getTourSlugs(): Promise<string[]> {
-  try {
-    if (!isSanityConfigured()) {
-      throw new Error("Sanity not configured");
-    }
-    const tours = await getAllTours();
-    return tours
-      .map((t: { slug?: { current?: string } | string }) =>
-        typeof t.slug === "string" ? t.slug : t.slug?.current
-      )
-      .filter((s: string | undefined): s is string => Boolean(s));
-  } catch {
-    return getStaticTours().map((t) => t.slug);
-  }
-}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
@@ -52,10 +34,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "/" ? 1 : path === "/tours" ? 0.9 : 0.7,
   }));
 
-  const tourSlugs = await getTourSlugs();
-  for (const slug of tourSlugs) {
+  // Active tours only — expired and archived tours are excluded.
+  const tours = await getListedTours();
+  for (const tour of tours) {
     entries.push({
-      url: `${base}/tours/${slug}`,
+      url: `${base}/tours/${tour.slug}`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.85,

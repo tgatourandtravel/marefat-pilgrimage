@@ -1,24 +1,36 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getTourBySlug, getAllTours } from "@/data/tours";
+import { getListedTours, getTourBySlugAnyStatus } from "@/lib/tours/repository";
+import { isTourBookable } from "@/lib/tours/expiry";
+import { TourEnded } from "@/components/tours/TourEnded";
 import TourDetailClient from "./TourDetailClient";
 
-// Generate static params for all tours
-export function generateStaticParams() {
-  return getAllTours().map((tour) => ({
-    slug: tour.slug,
-  }));
+// Re-evaluate at most every 5 minutes. Slugs not pre-rendered (archived tours,
+// new tours) are rendered on demand, so old links show an "ended" page, not a 404.
+export const revalidate = 300;
+export const dynamicParams = true;
+
+// Pre-render active tours only
+export async function generateStaticParams() {
+  const tours = await getListedTours();
+  return tours.map((tour) => ({ slug: tour.slug }));
 }
 
 type Props = {
   params: { slug: string };
 };
 
-export function generateMetadata({ params }: Props): Metadata {
-  const tour = getTourBySlug(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tour = await getTourBySlugAnyStatus(params.slug);
   if (!tour) {
     return {
       title: "Tour not found – Marefat Pilgrimage",
+    };
+  }
+  if (!isTourBookable(tour)) {
+    return {
+      title: `${tour.title} (ended) – Marefat Pilgrimage`,
+      robots: { index: false, follow: true },
     };
   }
   return {
@@ -27,8 +39,8 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function TourDetailPage({ params }: Props) {
-  const tour = getTourBySlug(params.slug);
+export default async function TourDetailPage({ params }: Props) {
+  const tour = await getTourBySlugAnyStatus(params.slug);
 
   if (!tour) {
     return (
@@ -52,6 +64,11 @@ export default function TourDetailPage({ params }: Props) {
         </p>
       </main>
     );
+  }
+
+  // Expired or archived: keep the URL alive with a friendly state (never a 404).
+  if (!isTourBookable(tour)) {
+    return <TourEnded tour={tour} />;
   }
 
   return (

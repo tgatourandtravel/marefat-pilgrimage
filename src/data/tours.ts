@@ -1,9 +1,10 @@
 /**
- * Tours Data - Edit this file to manage all tours
+ * Tours Data — seed + fallback.
  *
- * This file contains all tour information for the website.
- * To add a new tour, copy an existing tour object and modify it.
- * To remove a tour, delete its entire object from the array.
+ * The live source of truth for tours is Sanity (see src/lib/tours/repository.ts).
+ * This file is used to seed Sanity (`npm run seed:tours`) and as a fallback when
+ * Sanity is unreachable or has no tours yet. Manage tours in Sanity Studio; expired
+ * tours are archived automatically (never deleted).
  *
  * Image paths should be placed in /public/images/tours/
  * Example: "/images/tours/ramadan-umrah-1.jpg"
@@ -83,6 +84,8 @@ export type Tour = {
   isFeatured?: boolean; // Show on homepage
   isArchived?: boolean; // If true, hidden from all listings and closed for new bookings. Keep data for reuse.
   allowBookingWhenArchived?: boolean; // Internal/test tours only: keep booking open via direct URL while archived.
+  archivedAt?: string; // ISO datetime — set by the auto-archive cron (Sanity-managed tours)
+  archiveReason?: "auto_expired" | "manual"; // Why the tour was archived. Missing + isArchived => treated as "manual".
   specialNotes?: SpecialNotes; // Special notes, deadlines, limited seats
 
   // Detail Page Content (Required for detail page)
@@ -799,7 +802,7 @@ function getDurationDaysFromDates(startDate: string, endDate: string): number | 
   return diffDays;
 }
 
-function withComputedDuration(tour: Tour): Tour {
+export function withComputedDuration(tour: Tour): Tour {
   const computed = getDurationDaysFromDates(tour.startDate, tour.endDate);
   if (computed === null) {
     return tour;
@@ -829,15 +832,6 @@ export function getFeaturedTours(): Tour[] {
  */
 export function getArchivedTours(): Tour[] {
   return TOURS.filter(tour => tour.isArchived).map(withComputedDuration);
-}
-
-/**
- * Whether new bookings are accepted for a tour.
- * Archived tours stay reachable by direct URL (old links, success pages, PDFs)
- * but are closed for new bookings unless explicitly allowed (internal test tour).
- */
-export function isTourBookable(tour: Pick<Tour, "isArchived" | "allowBookingWhenArchived">): boolean {
-  return !tour.isArchived || tour.allowBookingWhenArchived === true;
 }
 
 /**
